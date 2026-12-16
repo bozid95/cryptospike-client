@@ -23,23 +23,48 @@ Semua data sensitif seperti API Key dan Secret tersimpan aman di database lokal 
 
 ## Instalasi
 
-### 1. Instalasi Otomatis via Pre-built Image (Direkomendasikan)
+### 1. Instalasi Otomatis (Direkomendasikan)
 
-Cocok untuk VPS (Ubuntu/Debian) dengan Docker & Docker Compose terpasang. Tidak perlu `git clone` dan **tidak perlu compile di VPS** karena image sudah dibuild otomatis via CI/CD (`ghcr.io/bozid95/cryptospike-client:latest`):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/bozid95/cryptospike-client/main/install.sh | bash
-```
-
-Script di atas akan mengunduh `docker-compose.yml` dan `.env.example` ke `~/cryptospike-client`, membuat `.env` otomatis, mengunduh image siap pakai, lalu menjalankan container.
-
-Jika ingin menyesuaikan direktori instalasi atau mengedit `.env` sebelum menjalankan container:
+Jalankan perintah berikut di terminal VPS (Ubuntu/Debian):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bozid95/cryptospike-client/main/install.sh | bash -s -- --dir /opt/cryptospike-client --no-start
+curl -fsSL https://get.cryptospike.biz.id | bash
 ```
 
-Buka dashboard di browser melalui `http://IP-SERVER-ANDA:3080`.
+Jika Docker belum terpasang, installer akan menawarkan pemasangan otomatis. Setelah itu akan muncul menu berikut:
+
+```text
+==================================================
+         CryptoSpike Client Installer
+==================================================
+
+Select installation mode:
+  1) Quick Install (Recommended)
+  2) Custom / Multi-Instance Install
+  0) Cancel
+
+Choice [1]:
+```
+
+- Pilih **`1`** untuk instalasi cepat (langsung siap pakai; jika port `3080` sudah dipakai, port otomatis digeser ke port kosong berikutnya).
+- Pilih **`2`** jika ingin mengatur sendiri folder instalasi, port, atau memasang lebih dari 1 bot di 1 VPS.
+
+Setelah selesai, alamat dashboard akan langsung ditampilkan di terminal:
+
+```text
+==================================================
+[OK]   CryptoSpike Client installed successfully!
+  Directory : /root/cryptospike-client
+  Dashboard : http://IP-SERVER-ANDA:3080
+  Config    : /root/cryptospike-client/.env
+
+Run 'cryptospike' anytime to open the management menu.
+==================================================
+```
+
+Buka alamat **Dashboard** tersebut di browser Anda.
+
+_(Untuk langsung install cepat tanpa menu, tambahkan `--yes`: `curl -fsSL https://get.cryptospike.biz.id | bash -s -- --yes`)_
 
 ### 2. Build Lokal dari Source (Opsional / Developer)
 
@@ -87,15 +112,39 @@ Buka di browser melalui `http://localhost:5173`.
 
 ---
 
-## Update Bot
+## Manajemen & Update Bot
 
-Untuk memperbarui bot ke versi image terbaru dari GHCR, jalankan kembali perintah installer berikut:
+Setelah terpasang, ketik `cryptospike` di terminal kapan saja untuk membuka menu pengelolaan bot:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/bozid95/cryptospike-client/main/install.sh | bash
+```text
+==================================================
+          CryptoSpike Client Manager
+  Directory : /root/cryptospike-client
+  Port      : 3080
+==================================================
+
+  1) Update Bot (latest image)
+  2) Status & Logs
+  3) Restart / Start / Stop Bot
+  4) Reset Admin Password
+  5) Edit Configuration (.env)
+  6) Install New Instance (Custom)
+  7) Uninstall
+  0) Exit
+
+Choice [0-7] [0]:
 ```
 
-Installer akan menjalankan `docker compose pull && docker compose up -d`. File `.env`, data konfigurasi, dan riwayat trading di volume database lokal tetap aman dan tidak akan tertimpa.
+Atau jalankan langsung perintahnya tanpa masuk menu:
+
+```bash
+cryptospike update          # Update bot ke versi terbaru (data & pengaturan tetap aman)
+cryptospike status          # Cek apakah bot sedang berjalan & alamat dashboard
+cryptospike logs            # Lihat log aktivitas bot
+cryptospike restart         # Restart bot
+cryptospike reset-password  # Reset password Admin jika lupa (tidak perlu password lama)
+cryptospike uninstall       # Hapus bot (ada pilihan terpisah apakah data ikut dihapus)
+```
 
 ---
 
