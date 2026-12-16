@@ -28,8 +28,10 @@ Semua data sensitif seperti API Key dan Secret tersimpan aman di database lokal 
 Jalankan perintah berikut di terminal VPS (Ubuntu/Debian):
 
 ```bash
-curl -fsSL https://get.cryptospike.biz.id | bash
+curl -fsSL https://get.cryptospike.biz.id | sudo bash
 ```
+
+_(Jika sudah login sebagai `root` atau user Anda sudah memiliki akses Docker, `sudo` dapat dihilangkan.)_
 
 Jika Docker belum terpasang, installer akan menawarkan pemasangan otomatis. Setelah itu akan muncul menu berikut:
 
@@ -54,9 +56,9 @@ Setelah selesai, alamat dashboard akan langsung ditampilkan di terminal:
 ```text
 ==================================================
 [OK]   CryptoSpike Client installed successfully!
-  Directory : /root/cryptospike-client
+  Directory : /opt/cryptospike-client
   Dashboard : http://IP-SERVER-ANDA:3080
-  Config    : /root/cryptospike-client/.env
+  Config    : /opt/cryptospike-client/.env
 
 Run 'cryptospike' anytime to open the management menu.
 ==================================================
@@ -64,7 +66,7 @@ Run 'cryptospike' anytime to open the management menu.
 
 Buka alamat **Dashboard** tersebut di browser Anda.
 
-_(Untuk langsung install cepat tanpa menu, tambahkan `--yes`: `curl -fsSL https://get.cryptospike.biz.id | bash -s -- --yes`)_
+_(Untuk langsung install cepat tanpa menu, tambahkan `--yes`: `curl -fsSL https://get.cryptospike.biz.id | sudo bash -s -- --yes`)_
 
 ### 2. Build Lokal dari Source (Opsional / Developer)
 
@@ -114,12 +116,12 @@ Buka di browser melalui `http://localhost:5173`.
 
 ## Manajemen & Update Bot
 
-Setelah terpasang, ketik `cryptospike` di terminal kapan saja untuk membuka menu pengelolaan bot:
+Setelah terpasang, ketik `sudo cryptospike` (atau `cryptospike` jika user Anda sudah punya akses Docker) di terminal kapan saja untuk membuka menu pengelolaan bot:
 
 ```text
 ==================================================
           CryptoSpike Client Manager
-  Directory : /root/cryptospike-client
+  Directory : /opt/cryptospike-client
   Port      : 3080
 ==================================================
 

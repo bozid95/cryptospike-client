@@ -4,18 +4,41 @@ set -euo pipefail
 # ==========================================================
 # CryptoSpike Client - Installer & Management CLI
 # Usage:
-#   curl -fsSL https://get.cryptospike.biz.id | bash
+#   curl -fsSL https://get.cryptospike.biz.id | sudo bash
 # ==========================================================
 
 REPO_OWNER="bozid95"
 REPO_NAME="cryptospike-client"
 BRANCH="${BRANCH:-main}"
-INSTALL_DIR="${INSTALL_DIR:-$HOME/cryptospike-client}"
 INSTALL_BIN_DIR="${INSTALL_BIN_DIR:-/usr/local/bin}"
+CONFIG_REF_FILE="${CONFIG_REF_FILE:-/etc/cryptospike.conf}"
 START_CONTAINER="${START_CONTAINER:-true}"
 YES_MODE="${YES_MODE:-false}"
 CUSTOM_PORT=""
 COMMAND=""
+DIR_EXPLICIT="false"
+CLI_INSTALLED_CMD=""
+
+# Determine default installation directory
+if [ -n "${INSTALL_DIR:-}" ]; then
+  DIR_EXPLICIT="true"
+elif [ -f "$CONFIG_REF_FILE" ]; then
+  INSTALL_DIR="$(head -n 1 "$CONFIG_REF_FILE" | tr -d '\r\n')"
+fi
+
+if [ -z "${INSTALL_DIR:-}" ]; then
+  if [ "$(id -u)" -eq 0 ]; then
+    if [ -f "/root/cryptospike-client/docker-compose.yml" ] && [ ! -f "/opt/cryptospike-client/docker-compose.yml" ]; then
+      INSTALL_DIR="/root/cryptospike-client"
+    else
+      INSTALL_DIR="/opt/cryptospike-client"
+    fi
+  elif [ -f "/opt/cryptospike-client/docker-compose.yml" ] && [ ! -f "$HOME/cryptospike-client/docker-compose.yml" ]; then
+    INSTALL_DIR="/opt/cryptospike-client"
+  else
+    INSTALL_DIR="$HOME/cryptospike-client"
+  fi
+fi
 
 if [ -t 1 ]; then
   RED='\033[0;31m'
@@ -130,6 +153,7 @@ while [ $# -gt 0 ]; do
     --dir)
       [ $# -ge 2 ] || error "Option --dir requires a path argument."
       INSTALL_DIR="$2"
+      DIR_EXPLICIT="true"
       shift 2
       ;;
     --port)
@@ -313,21 +337,35 @@ install_cli_shortcut() {
   local raw_url="https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${BRANCH}/install.sh"
 
   if [ -f "${BASH_SOURCE[0]:-}" ] && [ -r "${BASH_SOURCE[0]:-}" ]; then
-    if [ "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")" != "$target_script" ]; then
+    local src_path
+    src_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+    if [ "$src_path" != "$target_script" ]; then
       cp "${BASH_SOURCE[0]}" "$target_script"
     fi
   else
     curl -fsSL "$raw_url" -o "$target_script" 2>/dev/null || return 0
   fi
-  chmod +x "$target_script"
+  chmod 755 "$target_script"
 
+  # Save default install path so 'cryptospike' finds it regardless of user/sudo
+  if [ "$(id -u)" -eq 0 ] || [ -w "$(dirname "$CONFIG_REF_FILE")" ]; then
+    printf '%s\n' "$INSTALL_DIR" > "$CONFIG_REF_FILE" 2>/dev/null || true
+    chmod 644 "$CONFIG_REF_FILE" 2>/dev/null || true
+  fi
+
+  # Copy directly into bin dir (avoids broken symlinks into /root when run via sudo)
   if [ -d "$INSTALL_BIN_DIR" ] && [ -w "$INSTALL_BIN_DIR" ]; then
-    ln -sf "$target_script" "$INSTALL_BIN_DIR/cryptospike"
+    cp "$target_script" "$INSTALL_BIN_DIR/cryptospike"
+    chmod 755 "$INSTALL_BIN_DIR/cryptospike"
+    CLI_INSTALLED_CMD="cryptospike"
     ok "Installed 'cryptospike' command at ${INSTALL_BIN_DIR}/cryptospike"
-  elif [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
-    sudo ln -sf "$target_script" "$INSTALL_BIN_DIR/cryptospike" 2>/dev/null || true
-    ok "Installed 'cryptospike' command at ${INSTALL_BIN_DIR}/cryptospike"
+  elif [ -d "$HOME/.local/bin" ] && case ":$PATH:" in *":$HOME/.local/bin:"*) true ;; *) false ;; esac; then
+    cp "$target_script" "$HOME/.local/bin/cryptospike"
+    chmod 755 "$HOME/.local/bin/cryptospike"
+    CLI_INSTALLED_CMD="cryptospike"
+    ok "Installed 'cryptospike' command at $HOME/.local/bin/cryptospike"
   else
+    CLI_INSTALLED_CMD="$target_script"
     info "Management script saved at ${target_script}"
   fi
 }
@@ -468,11 +506,12 @@ do_install_flow() {
     echo "  Dashboard : http://${server_ip}:${final_port}"
     echo "  Config    : ${INSTALL_DIR}/.env"
     echo ""
-    if [ "$INSTALL_DIR" = "$HOME/cryptospike-client" ]; then
-      echo "Run 'cryptospike' anytime to open the management menu."
+    local cli_hint="${CLI_INSTALLED_CMD:-cryptospike}"
+    if [ "$DIR_EXPLICIT" = "false" ]; then
+      echo "Run '${cli_hint}' anytime to open the management menu."
     else
       echo "Manage this instance with:"
-      echo "  cryptospike --dir ${INSTALL_DIR}"
+      echo "  ${cli_hint} --dir ${INSTALL_DIR}"
     fi
     echo "=================================================="
   else
@@ -612,11 +651,9 @@ do_uninstall() {
     (cd "$INSTALL_DIR" && $COMPOSE_CMD down)
   fi
 
-  if [ -L "$INSTALL_BIN_DIR/cryptospike" ]; then
-    local link_target
-    link_target="$(readlink "$INSTALL_BIN_DIR/cryptospike" 2>/dev/null || true)"
-    if [ "$link_target" = "$INSTALL_DIR/manage.sh" ]; then
-      rm -f "$INSTALL_BIN_DIR/cryptospike" 2>/dev/null || true
+  if [ -f "$INSTALL_BIN_DIR/cryptospike" ] && [ -w "$INSTALL_BIN_DIR" ]; then
+    if [ ! -f "$CONFIG_REF_FILE" ] || [ "$(head -n 1 "$CONFIG_REF_FILE" 2>/dev/null || true)" = "$INSTALL_DIR" ]; then
+      rm -f "$INSTALL_BIN_DIR/cryptospike" "$CONFIG_REF_FILE" 2>/dev/null || true
     fi
   fi
 

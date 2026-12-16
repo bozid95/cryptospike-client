@@ -1,7 +1,7 @@
 # ==========================================
 # Stage 1: Build Frontend (Vite + React)
 # ==========================================
-FROM node:22-slim AS frontend-builder
+FROM node:22-alpine AS frontend-builder
 WORKDIR /app/web
 
 COPY web/package*.json ./
@@ -11,17 +11,13 @@ COPY web/ ./
 RUN npm run build
 
 # ==========================================
-# Stage 2: Build Backend Dependencies
+# Stage 2: Build Backend Dependencies (Alpine / musl)
 # ==========================================
-FROM node:22-slim AS backend-builder
+FROM node:22-alpine AS backend-builder
 WORKDIR /app/server
 
-# Install compiler tools untuk kompilasi native C++ addon better-sqlite3 via node-gyp
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 \
-    make \
-    g++ \
-    && rm -rf /var/lib/apt/lists/*
+# Compiler tools for native better-sqlite3 addon
+RUN apk add --no-cache python3 make g++
 
 COPY server/package*.json ./
 COPY server/prisma ./prisma/
@@ -29,32 +25,34 @@ COPY server/prisma.config.ts ./
 RUN npm install
 
 COPY server/ ./
-RUN npx prisma generate
+RUN npx prisma generate \
+    && rm -rf \
+      node_modules/typescript \
+      node_modules/ts-node \
+      node_modules/@types \
+      node_modules/.cache \
+      /root/.npm
 
 # ==========================================
-# Stage 3: Production Runner (All-in-One)
+# Stage 3: Production Runner (Lightweight Alpine)
 # ==========================================
-FROM node:22-slim AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
-# Install Nginx, curl, dan openssl di Debian slim (Prisma runtime)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    nginx \
-    curl \
-    openssl \
-    && rm -rf /var/lib/apt/lists/*
+# Install Nginx, curl, openssl, and bash (required by docker-entrypoint.sh)
+RUN apk add --no-cache nginx curl openssl bash \
+    && mkdir -p /run/nginx /var/www/html
 
-# Salin backend & dependencies (berisi binary precompiled native linux)
+# Copy backend & precompiled Alpine native dependencies
 COPY --from=backend-builder /app/server ./server/
 
-# Salin hasil build frontend ke webroot Nginx
+# Copy frontend build to Nginx webroot
 COPY --from=frontend-builder /app/web/dist /var/www/html/
 
-# Konfigurasi Nginx
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-RUN rm -f /etc/nginx/sites-enabled/default
+# Nginx configuration (Alpine uses /etc/nginx/http.d/)
+COPY nginx.conf /etc/nginx/http.d/default.conf
 
-# Script entrypoint
+# Entrypoint script
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh
 
