@@ -23,23 +23,34 @@ Semua data sensitif seperti API Key dan Secret tersimpan aman di database lokal 
 
 ## Instalasi
 
-### 1. Menggunakan Docker Compose (Direkomendasikan)
+### 1. Instalasi Otomatis via Pre-built Image (Direkomendasikan)
 
-Cocok untuk VPS (Ubuntu/Debian) atau panel seperti Dokploy:
+Cocok untuk VPS (Ubuntu/Debian) dengan Docker & Docker Compose terpasang. Tidak perlu `git clone` dan **tidak perlu compile di VPS** karena image sudah dibuild otomatis via CI/CD (`ghcr.io/bozid95/cryptospike-client:latest`):
 
 ```bash
-git clone https://github.com/bozid95/cryptospike-client.git
-cd cryptospike-client
+curl -fsSL https://raw.githubusercontent.com/bozid95/cryptospike-client/main/install.sh | bash
+```
 
-cp .env.example .env
-# Edit file .env jika ingin mengganti SERVER_URL atau PORT
+Script di atas akan mengunduh `docker-compose.yml` dan `.env.example` ke `~/cryptospike-client`, membuat `.env` otomatis, mengunduh image siap pakai, lalu menjalankan container.
 
-docker compose up --build -d
+Jika ingin menyesuaikan direktori instalasi atau mengedit `.env` sebelum menjalankan container:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bozid95/cryptospike-client/main/install.sh | bash -s -- --dir /opt/cryptospike-client --no-start
 ```
 
 Buka dashboard di browser melalui `http://IP-SERVER-ANDA:3080`.
 
-### 2. Menjalankan Manual (Node.js v20+)
+### 2. Build Lokal dari Source (Opsional / Developer)
+
+Jika Anda meng-clone repository untuk pengembangan dan ingin mem-build Docker image sendiri:
+
+```bash
+cp .env.example .env
+docker compose -f docker-compose.dev.yml up --build -d
+```
+
+### 3. Menjalankan Manual (Node.js v20+)
 
 **Backend:**
 
@@ -78,14 +89,13 @@ Buka di browser melalui `http://localhost:5173`.
 
 ## Update Bot
 
-Untuk memperbarui bot ke versi terbaru dari Git:
+Untuk memperbarui bot ke versi image terbaru dari GHCR, jalankan kembali perintah installer berikut:
 
 ```bash
-git pull
-docker compose up --build -d
+curl -fsSL https://raw.githubusercontent.com/bozid95/cryptospike-client/main/install.sh | bash
 ```
 
-Data konfigurasi dan riwayat trading tetap aman di volume database lokal.
+Installer akan menjalankan `docker compose pull && docker compose up -d`. File `.env`, data konfigurasi, dan riwayat trading di volume database lokal tetap aman dan tidak akan tertimpa.
 
 ---
 

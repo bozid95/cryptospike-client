@@ -1,8 +1,6 @@
-version: "3.8"
-
 services:
   client:
-    build: .
+    image: ghcr.io/bozid95/cryptospike-client:${IMAGE_TAG:-latest}
     container_name: ${CONTAINER_NAME:-cryptospike-client}
     restart: unless-stopped
     ports:
