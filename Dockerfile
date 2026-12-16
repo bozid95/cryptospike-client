@@ -1,7 +1,7 @@
 # ==========================================
 # Stage 1: Build Frontend (Vite + React)
 # ==========================================
-FROM node:22-alpine AS frontend-builder
+FROM public.ecr.aws/docker/library/node:22-alpine AS frontend-builder
 WORKDIR /app/web
 
 COPY web/package*.json ./
@@ -13,7 +13,7 @@ RUN npm run build
 # ==========================================
 # Stage 2: Build Backend Dependencies (Alpine / musl)
 # ==========================================
-FROM node:22-alpine AS backend-builder
+FROM public.ecr.aws/docker/library/node:22-alpine AS backend-builder
 WORKDIR /app/server
 
 # Compiler tools for native better-sqlite3 addon
@@ -36,7 +36,7 @@ RUN npx prisma generate \
 # ==========================================
 # Stage 3: Production Runner (Lightweight Alpine)
 # ==========================================
-FROM node:22-alpine AS runner
+FROM public.ecr.aws/docker/library/node:22-alpine AS runner
 WORKDIR /app
 
 # Install Nginx, curl, openssl, and bash (required by docker-entrypoint.sh)
